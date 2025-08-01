@@ -1,0 +1,44 @@
+-- WARNING: This schema is for context only and is not meant to be run.
+-- Table order and constraints may not be valid for execution.
+
+CREATE TABLE public.device_connections (
+  id integer NOT NULL DEFAULT nextval('device_connections_id_seq'::regclass),
+  device_id text NOT NULL,
+  device_name text NOT NULL,
+  device_ip inet,
+  connection_type text DEFAULT 'data_upload'::text,
+  connected_at timestamp with time zone NOT NULL DEFAULT timezone('utc'::text, now()),
+  disconnected_at timestamp with time zone,
+  is_active boolean DEFAULT true,
+  data_count integer DEFAULT 0,
+  user_id uuid,
+  CONSTRAINT device_connections_pkey PRIMARY KEY (id),
+  CONSTRAINT device_connections_device_id_fkey FOREIGN KEY (device_id) REFERENCES public.devices(device_id)
+);
+CREATE TABLE public.devices (
+  id integer NOT NULL DEFAULT nextval('devices_id_seq'::regclass),
+  device_id text NOT NULL UNIQUE,
+  device_name text NOT NULL,
+  device_ip inet,
+  device_type text DEFAULT 'gas_sensor'::text,
+  status text NOT NULL DEFAULT 'ACTIVE'::text CHECK (status = ANY (ARRAY['ACTIVE'::text, 'INACTIVE'::text, 'BLOCKED'::text, 'WARMING_UP'::text, 'OFFLINE'::text])),
+  first_connected_at timestamp with time zone NOT NULL DEFAULT timezone('utc'::text, now()),
+  last_connected_at timestamp with time zone NOT NULL DEFAULT timezone('utc'::text, now()),
+  created_at timestamp with time zone NOT NULL DEFAULT timezone('utc'::text, now()),
+  updated_at timestamp with time zone NOT NULL DEFAULT timezone('utc'::text, now()),
+  user_id uuid,
+  device_status text DEFAULT 'loading'::text,
+  CONSTRAINT devices_pkey PRIMARY KEY (id)
+);
+CREATE TABLE public.gas_sensor_readings (
+  id integer NOT NULL DEFAULT nextval('gas_sensor_readings_id_seq'::regclass),
+  device_id text NOT NULL,
+  device_name text NOT NULL,
+  gas_value integer NOT NULL,
+  gas_level text NOT NULL CHECK (gas_level = ANY (ARRAY['SAFE'::text, 'WARNING'::text, 'DANGER'::text, 'CRITICAL'::text])),
+  deviation integer NOT NULL,
+  baseline integer NOT NULL,
+  created_at timestamp with time zone NOT NULL DEFAULT timezone('utc'::text, now()),
+  user_id uuid,
+  CONSTRAINT gas_sensor_readings_pkey PRIMARY KEY (id)
+);
